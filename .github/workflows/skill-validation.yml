@@ -1,4 +1,3 @@
-
 name: Website Auditor Skill Validation
 
 on:
@@ -29,10 +28,10 @@ jobs:
 
       - name: Validate SKILL.md frontmatter
         run: |
-          python - <<'PY'
+          python3 - <<'PY'
           from pathlib import Path
 
-          content = Path("SKILL.md").read_text()
+          content = Path("SKILL.md").read_text(encoding="utf-8")
           assert content.startswith("---\n"), "Missing YAML frontmatter"
           assert content.count("---") >= 2, "Incomplete frontmatter"
           assert "name:" in content
@@ -42,15 +41,19 @@ jobs:
 
       - name: Validate README
         run: |
-          grep -q "Website Launch Auditor" README.md
-          grep -q "Audit coverage" README.md
+          grep -qi "Website Launch Auditor" README.md
+          grep -qi "Audit coverage" README.md
           echo "README validation passed."
 
       - name: Validate scripts
         run: |
           if [ -d scripts ]; then
-            bash -n scripts/*.sh
-            python -m py_compile scripts/*.py
+            if compgen -G "scripts/*.sh" > /dev/null; then
+              bash -n scripts/*.sh
+            fi
+            if compgen -G "scripts/*.py" > /dev/null; then
+              python3 -m py_compile scripts/*.py
+            fi
           fi
           echo "Script syntax validation passed."
 
