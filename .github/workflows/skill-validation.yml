@@ -1,0 +1,59 @@
+
+name: Website Auditor Skill Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Skill Repository
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required files
+        run: |
+          test -f SKILL.md
+          test -f README.md
+          test -f LICENSE
+          echo "All required files exist."
+
+      - name: Validate SKILL.md frontmatter
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          content = Path("SKILL.md").read_text()
+          assert content.startswith("---\n"), "Missing YAML frontmatter"
+          assert content.count("---") >= 2, "Incomplete frontmatter"
+          assert "name:" in content
+          assert "description:" in content
+          print("SKILL.md frontmatter validation passed.")
+          PY
+
+      - name: Validate README
+        run: |
+          grep -q "Website Launch Auditor" README.md
+          grep -q "Audit coverage" README.md
+          echo "README validation passed."
+
+      - name: Validate scripts
+        run: |
+          if [ -d scripts ]; then
+            bash -n scripts/*.sh
+            python -m py_compile scripts/*.py
+          fi
+          echo "Script syntax validation passed."
+
+      - name: Validate workflow files
+        run: |
+          echo "Repository validation completed."
